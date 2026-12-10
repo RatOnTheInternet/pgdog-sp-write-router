@@ -1,5 +1,6 @@
 # pgdog-sp-write-router
 
+[![CI](https://github.com/RicardoAlvial/pgdog-sp-write-router/actions/workflows/ci.yml/badge.svg)](https://github.com/RicardoAlvial/pgdog-sp-write-router/actions/workflows/ci.yml)
 [![PgDog Plugins Docs](https://img.shields.io/badge/PgDog-Plugins%20Docs-blue)](https://docs.pgdog.dev/features/plugins/)
 [![PgDog Version](https://img.shields.io/badge/PgDog-v0.1.66-orange)](https://github.com/pgdogdev/pgdog)
 [![pgdog-plugin](https://img.shields.io/badge/pgdog--plugin-0.5.0-informational)](https://github.com/pgdogdev/pgdog/tree/main/pgdog-plugin)
