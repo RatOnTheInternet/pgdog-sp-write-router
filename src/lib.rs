@@ -1,13 +1,9 @@
 //! PgDog plugin that forces configured PostgreSQL stored procedures and functions
 //! (`SELECT` / `CALL` / `EXPLAIN`) to route to the primary database instead of read replicas.
 //!
-//! Configuration can be supplied via:
-//! - A TOML config file referenced by `[[plugins]] config = "..."` in `pgdog.toml`
-//!   (same convention as PgDog's official `pgdog-primary-only-tables` plugin).
-//! - Environment variables `PGDOG_PRIMARY_FUNCTIONS` and/or `PGDOG_WRITE_FUNCTIONS`
-//!   (comma-separated list, e.g. `"create_order,sales.close_register"`).
-//!
-//! If both are provided, their function lists are merged.
+//! Configured via a plugin-scoped TOML file referenced from `pgdog.toml`
+//! (`[[plugins]] config = "..."`), following the same convention as PgDog's
+//! official `pgdog-primary-only-tables` plugin.
 
 mod config;
 mod router;
@@ -34,42 +30,22 @@ impl Plugin for SpWriteRouter {
         env!("CARGO_PKG_VERSION").into()
     }
 
-    extern "C-unwind" fn init() {
-        let env_cfg = CompiledConfig::from_env();
-        if !env_cfg.is_empty() {
-            info!(
-                "[pgdog_sp_write_router] loaded {} function(s) from environment: {:?}",
-                env_cfg.len(),
-                env_cfg.summary()
-            );
-        }
-        CONFIG.store(Arc::new(env_cfg));
-    }
-
     extern "C-unwind" fn config(config: PluginConfig<'_>) -> bool {
         let plugin_config = config.plugin_config;
         if plugin_config.is_empty() {
-            let current = CONFIG.load();
-            if current.is_empty() {
-                info!(
-                    "[pgdog_sp_write_router] initialized with 0 configured functions (no config file or env vars set)"
-                );
-            }
             return true;
         }
 
         let path = PathBuf::from(&*plugin_config);
         match CompiledConfig::from_toml_file(&path) {
-            Ok(mut merged) => {
-                // Preserve any functions also configured via environment variables.
-                merged.extend(&CompiledConfig::from_env());
+            Ok(loaded) => {
                 info!(
-                    "[pgdog_sp_write_router] loaded config \"{}\" ({} function(s) active): {:?}",
+                    "[pgdog_sp_write_router] loaded config \"{}\" with {} function(s): {:?}",
                     path.display(),
-                    merged.len(),
-                    merged.summary()
+                    loaded.len(),
+                    loaded.summary()
                 );
-                CONFIG.store(Arc::new(merged));
+                CONFIG.store(Arc::new(loaded));
                 true
             }
             Err(err) => {
@@ -101,8 +77,17 @@ mod tests {
         assert_eq!(&*vtable.pgdog_plugin_api_version(), "0.5.0");
         assert_eq!(&*vtable.plugin_version(), env!("CARGO_PKG_VERSION"));
 
-        let mut cfg = CompiledConfig::default();
-        cfg.insert_from_csv("mi_sp, ventas.cerrar_caja");
+        let cfg = CompiledConfig::from_toml_str(
+            r#"
+            [[functions]]
+            name = "mi_sp"
+
+            [[functions]]
+            name = "cerrar_caja"
+            schema = "ventas"
+            "#,
+        )
+        .unwrap();
         CONFIG.store(Arc::new(cfg));
 
         let write_ast = pg_raw_parse::parse("SELECT mi_sp(1)").unwrap().into_inner();

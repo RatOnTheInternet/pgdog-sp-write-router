@@ -6,8 +6,6 @@ services:
     environment:
       RUST_LOG: info
       LD_LIBRARY_PATH: /opt/pgdog/plugins
-      # Optional: define or append write functions via environment variable instead of (or in addition to) the TOML file.
-      # PGDOG_PRIMARY_FUNCTIONS: "create_order,sales.close_register"
     volumes:
       - ./pgdog.toml:/pgdog/pgdog.toml:ro
       - ./users.toml:/pgdog/users.toml:ro

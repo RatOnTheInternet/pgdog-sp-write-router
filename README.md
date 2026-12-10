@@ -85,15 +85,13 @@ When PgDog starts, verify the plugin loaded cleanly in the logs:
 
 ```text
 INFO 🐕 PgDog v0.1.66 [main@4453d6d, pgdog-plugin 0.5.0, rustc 1.96.1 (31fca3adb 2026-06-26)]
-INFO [pgdog_sp_write_router] loaded config "/pgdog/sp-write-router.toml" (2 function(s) active): ["create_order", "sales.close_register"]
+INFO [pgdog_sp_write_router] loaded config "/pgdog/sp-write-router.toml" with 2 function(s): ["create_order", "sales.close_register"]
 INFO loaded "pgdog_sp_write_router" plugin (v0.1.0) [0.10ms]
 ```
 
 ## Configuration
 
-You can configure the list of primary-only functions and stored procedures via a **TOML config file** (same convention as `pgdog-primary-only-tables`), **environment variables**, or **both** (entries are merged).
-
-### TOML Config File (Recommended)
+Configure the list of primary-only functions and stored procedures in a plugin-scoped TOML file referenced via `[[plugins]] config = "..."` in `pgdog.toml` (matching `pgdog-primary-only-tables`).
 
 See [`config.example.toml`](config.example.toml):
 
@@ -108,19 +106,6 @@ name = "create_order"
 [[functions]]
 name = "close_register"
 schema = "sales"
-```
-
-### Environment Variables (Alternative)
-
-You can also pass a comma-separated list via `PGDOG_PRIMARY_FUNCTIONS` (or `PGDOG_WRITE_FUNCTIONS`) without a separate config file:
-
-```bash
-PGDOG_PRIMARY_FUNCTIONS="create_order,sales.close_register"
-```
-
-```toml
-[[plugins]]
-name = "pgdog_sp_write_router"
 ```
 
 ### Matching Rules & Supported SQL

@@ -5,11 +5,6 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-/// Supported environment variables for defining write functions/procedures
-/// as a comma-separated list (e.g. `"my_sp,sales.close_register"`).
-pub const ENV_PRIMARY_FUNCTIONS: &str = "PGDOG_PRIMARY_FUNCTIONS";
-pub const ENV_WRITE_FUNCTIONS: &str = "PGDOG_WRITE_FUNCTIONS";
-
 /// A single function or stored procedure rule in the plugin's TOML config file.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct FunctionRule {
@@ -46,7 +41,12 @@ impl CompiledConfig {
             return;
         }
 
-        match rule.schema.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        match rule
+            .schema
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             Some(schema) => {
                 self.qualified.insert((schema.to_lowercase(), name));
             }
@@ -54,37 +54,6 @@ impl CompiledConfig {
                 self.unqualified.insert(name);
             }
         }
-    }
-
-    pub fn insert_from_csv(&mut self, raw: &str) {
-        for entry in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            if let Some((schema, name)) = entry.rsplit_once('.') {
-                self.insert_rule(&FunctionRule {
-                    name: name.to_string(),
-                    schema: Some(schema.to_string()),
-                });
-            } else {
-                self.insert_rule(&FunctionRule {
-                    name: entry.to_string(),
-                    schema: None,
-                });
-            }
-        }
-    }
-
-    pub fn extend(&mut self, other: &CompiledConfig) {
-        self.unqualified.extend(other.unqualified.iter().cloned());
-        self.qualified.extend(other.qualified.iter().cloned());
-    }
-
-    pub fn from_env() -> Self {
-        let mut cfg = Self::default();
-        for var_name in [ENV_PRIMARY_FUNCTIONS, ENV_WRITE_FUNCTIONS] {
-            if let Ok(raw) = std::env::var(var_name) {
-                cfg.insert_from_csv(&raw);
-            }
-        }
-        cfg
     }
 
     pub fn from_toml_str(contents: &str) -> Result<Self, toml::de::Error> {
@@ -146,35 +115,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_csv_with_whitespace_and_mixed_case() {
-        let mut cfg = CompiledConfig::default();
-        cfg.insert_from_csv("  My_SP , sales.Close_Register , , PUBLIC.Audit_Log ");
-
-        assert_eq!(cfg.len(), 3);
-        assert!(cfg.matches(&["my_sp".into()]));
-        assert!(cfg.matches(&["public".into(), "my_sp".into()]));
-        assert!(cfg.matches(&["sales".into(), "close_register".into()]));
-        assert!(!cfg.matches(&["other".into(), "close_register".into()]));
-        assert!(!cfg.matches(&["close_register".into()]));
-        assert!(cfg.matches(&["public".into(), "audit_log".into()]));
-    }
-
-    #[test]
-    fn parses_toml_config_file() {
+    fn parses_toml_config_with_whitespace_and_mixed_case() {
         let toml = r#"
             [[functions]]
-            name = "create_order"
+            name = "  Create_Order "
 
             [[functions]]
             name = "Close_Register"
-            schema = "Sales"
+            schema = " Sales "
+
+            [[functions]]
+            name = "audit_log"
+            schema = "   "
         "#;
 
         let cfg = CompiledConfig::from_toml_str(toml).unwrap();
-        assert_eq!(cfg.len(), 2);
+        assert_eq!(cfg.len(), 3);
         assert!(cfg.matches(&["create_order".into()]));
         assert!(cfg.matches(&["public".into(), "create_order".into()]));
         assert!(cfg.matches(&["sales".into(), "close_register".into()]));
         assert!(!cfg.matches(&["public".into(), "close_register".into()]));
+        assert!(!cfg.matches(&["close_register".into()]));
+        assert!(cfg.matches(&["audit_log".into()]));
+        assert!(cfg.matches(&["public".into(), "audit_log".into()]));
+    }
+
+    #[test]
+    fn empty_toml_produces_empty_config() {
+        let cfg = CompiledConfig::from_toml_str("").unwrap();
+        assert!(cfg.is_empty());
+        assert_eq!(cfg.len(), 0);
     }
 }

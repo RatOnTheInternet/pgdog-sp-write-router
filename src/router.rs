@@ -77,9 +77,17 @@ mod tests {
     use super::*;
 
     fn test_config() -> CompiledConfig {
-        let mut cfg = CompiledConfig::default();
-        cfg.insert_from_csv("mi_sp, ventas.cerrar_caja");
-        cfg
+        CompiledConfig::from_toml_str(
+            r#"
+            [[functions]]
+            name = "mi_sp"
+
+            [[functions]]
+            name = "cerrar_caja"
+            schema = "ventas"
+            "#,
+        )
+        .unwrap()
     }
 
     #[test]
