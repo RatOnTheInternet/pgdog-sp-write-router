@@ -1,0 +1,15 @@
+services:
+  pgdog:
+    image: ghcr.io/pgdogdev/pgdog:v0.1.66
+    ports:
+      - "6432:6432"
+    environment:
+      RUST_LOG: info
+      LD_LIBRARY_PATH: /opt/pgdog/plugins
+      # Optional: define or append write functions via environment variable instead of (or in addition to) the TOML file.
+      # PGDOG_PRIMARY_FUNCTIONS: "create_order,sales.close_register"
+    volumes:
+      - ./pgdog.toml:/pgdog/pgdog.toml:ro
+      - ./users.toml:/pgdog/users.toml:ro
+      - ./sp-write-router.toml:/pgdog/sp-write-router.toml:ro
+      - ../dist/libpgdog_sp_write_router.so:/opt/pgdog/plugins/libpgdog_sp_write_router.so:ro

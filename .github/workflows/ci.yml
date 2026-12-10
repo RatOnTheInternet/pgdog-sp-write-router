@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PGDOG_VERSION: v0.1.66
+
+jobs:
+  build-and-test:
+    name: Build .so, unit test & PgDog smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Compile .so and run unit tests (cargo test --release)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          outputs: type=local,dest=./dist
+          cache-from: type=gha,scope=ci-amd64
+          cache-to: type=gha,mode=max,scope=ci-amd64
+
+      - name: Verify compiled .so binary exists
+        run: ls -lh ./dist/libpgdog_sp_write_router.so
+
+      - name: Run smoke test against official ghcr.io/pgdogdev/pgdog:${{ env.PGDOG_VERSION }}
+        run: ./scripts/smoke-test.sh "${PGDOG_VERSION}" ./dist/libpgdog_sp_write_router.so

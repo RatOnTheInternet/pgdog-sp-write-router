@@ -1,0 +1,22 @@
+[general]
+host = "0.0.0.0"
+port = 6432
+default_pool_size = 10
+query_parser = "on"
+read_write_split = "exclude_primary"
+
+[[databases]]
+name = "mydb"
+host = "postgres-primary"
+port = 5432
+role = "primary"
+
+[[databases]]
+name = "mydb"
+host = "postgres-replica"
+port = 5432
+role = "replica"
+
+[[plugins]]
+name = "pgdog_sp_write_router"
+config = "/pgdog/sp-write-router.toml"

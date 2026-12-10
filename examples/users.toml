@@ -1,0 +1,5 @@
+[[users]]
+name = "postgres"
+database = "mydb"
+password = "postgres"
+pool_size = 10

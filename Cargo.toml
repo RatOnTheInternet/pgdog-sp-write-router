@@ -1,0 +1,23 @@
+[package]
+name = "pgdog-sp-write-router"
+version = "0.1.0"
+edition = "2024"
+description = "PgDog plugin that forces specific PostgreSQL stored procedures and functions (SELECT/CALL) to route to the primary instead of read replicas."
+license = "MIT"
+repository = "https://github.com/RicardoAlvial/pgdog-sp-write-router"
+readme = "README.md"
+keywords = ["pgdog", "postgresql", "postgres", "plugin", "stored-procedures"]
+categories = ["database"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Exact versions matching ghcr.io/pgdogdev/pgdog:v0.1.66 (main@4453d6d, pgdog-plugin 0.5.0, rustc 1.96.1)
+pgdog-plugin = { git = "https://github.com/pgdogdev/pgdog", rev = "4453d6d" }
+pg_raw_parse = { git = "https://github.com/pgdogdev/pg_raw_parse.git", rev = "89937b1" }
+arc-swap = "1"
+once_cell = "1"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+tracing = "0.1"

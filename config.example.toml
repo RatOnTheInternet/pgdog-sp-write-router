@@ -1,0 +1,15 @@
+# Example configuration for pgdog-sp-write-router.
+# Referenced from pgdog.toml via:
+#
+#   [[plugins]]
+#   name = "pgdog_sp_write_router"
+#   config = "/pgdog/sp-write-router.toml"
+
+# Matches `SELECT create_order(...)`, `SELECT public.create_order(...)`, `CALL create_order(...)`, etc.
+[[functions]]
+name = "create_order"
+
+# Matches only schema-qualified calls: `SELECT sales.close_register(...)`, `CALL sales.close_register(...)`.
+[[functions]]
+name = "close_register"
+schema = "sales"

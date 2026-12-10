@@ -1,0 +1,7 @@
+/target
+**/*.rs.bk
+*.so
+*.dylib
+*.dll
+.DS_Store
+.env
