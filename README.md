@@ -1,6 +1,6 @@
 # pgdog-sp-write-router
 
-[![CI](https://github.com/RicardoAlvial/pgdog-sp-write-router/actions/workflows/ci.yml/badge.svg)](https://github.com/RicardoAlvial/pgdog-sp-write-router/actions/workflows/ci.yml)
+[![CI](https://github.com/ratontheinternet/pgdog-sp-write-router/actions/workflows/ci.yml/badge.svg)](https://github.com/ratontheinternet/pgdog-sp-write-router/actions/workflows/ci.yml)
 [![PgDog Plugins Docs](https://img.shields.io/badge/PgDog-Plugins%20Docs-blue)](https://docs.pgdog.dev/features/plugins/)
 [![PgDog Version](https://img.shields.io/badge/PgDog-v0.1.66-orange)](https://github.com/pgdogdev/pgdog)
 [![pgdog-plugin](https://img.shields.io/badge/pgdog--plugin-0.5.0-informational)](https://github.com/pgdogdev/pgdog/tree/main/pgdog-plugin)
@@ -147,7 +147,7 @@ Supported SQL forms:
 
 If you run the official `ghcr.io/pgdogdev/pgdog` Docker image and prefer not to install Rust/Clang locally:
 
-- **Prebuilt `.so` binaries:** GitHub [Releases](https://github.com/RicardoAlvial/pgdog-sp-write-router/releases) publish `linux/amd64` and `linux/arm64` `.so` builds (with `SHA256SUMS.txt`) verified against official `ghcr.io/pgdogdev/pgdog` releases.
+- **Prebuilt `.so` binaries:** GitHub [Releases](https://github.com/ratontheinternet/pgdog-sp-write-router/releases) publish `linux/amd64` and `linux/arm64` `.so` builds (with `SHA256SUMS.txt`) verified against official `ghcr.io/pgdogdev/pgdog` releases.
 - **Build `.so` in a container:** Export only `libpgdog_sp_write_router.so` using the included [`Dockerfile`](Dockerfile):
 
   ```bash
