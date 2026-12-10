@@ -36,7 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_release: ${{ steps.plan.outputs.should_release }}
+      plugin_version: ${{ steps.plan.outputs.plugin_version }}
       release_tag: ${{ steps.plan.outputs.release_tag }}
+      release_title: ${{ steps.plan.outputs.release_title }}
       pgdog_version: ${{ steps.versions.outputs.PGDOG_VERSION }}
       pgdog_rev: ${{ steps.versions.outputs.PGDOG_REV }}
       pgdog_plugin_version: ${{ steps.versions.outputs.PGDOG_PLUGIN_VERSION }}
@@ -53,6 +55,12 @@ jobs:
           INPUT_FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
+
+          PLUGIN_VERSION=$(sed -nE 's/^version = "([^"]+)"/\1/p' Cargo.toml | head -n 1)
+          if [[ -z "$PLUGIN_VERSION" ]]; then
+            echo "Error: could not read plugin version from Cargo.toml" >&2
+            exit 1
+          fi
 
           LATEST_PGDOG=$(
             curl -fsSL \
@@ -72,8 +80,10 @@ jobs:
 
           if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
             RELEASE_TAG="${GITHUB_REF_NAME}"
+            RELEASE_TITLE="${GITHUB_REF_NAME} (for PgDog ${TARGET_PGDOG})"
           else
-            RELEASE_TAG="pgdog-${TARGET_PGDOG}"
+            RELEASE_TAG="v${PLUGIN_VERSION}-pgdog-${TARGET_PGDOG}"
+            RELEASE_TITLE="v${PLUGIN_VERSION} (for PgDog ${TARGET_PGDOG})"
           fi
 
           SHOULD_RELEASE="true"
@@ -84,8 +94,10 @@ jobs:
             fi
           fi
 
+          echo "plugin_version=${PLUGIN_VERSION}" >> "$GITHUB_OUTPUT"
           echo "target_pgdog=${TARGET_PGDOG}" >> "$GITHUB_OUTPUT"
           echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "release_title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
           echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
 
       - name: Extract exact rustc, pgdog-plugin, and pg_raw_parse versions from PgDog image
@@ -132,12 +144,12 @@ jobs:
       - name: Smoke test .so inside official ghcr.io/pgdogdev/pgdog:${{ needs.resolve.outputs.pgdog_version }} (${{ matrix.arch }})
         run: ./scripts/smoke-test.sh "${{ needs.resolve.outputs.pgdog_version }}" ./dist/libpgdog_sp_write_router.so
 
-      - name: Rename binary with PgDog version & architecture
+      - name: Rename binary with plugin version, PgDog version & architecture
         run: |
           set -euo pipefail
           mkdir -p out
           cp ./dist/libpgdog_sp_write_router.so \
-            "out/libpgdog_sp_write_router-pgdog-${{ needs.resolve.outputs.pgdog_version }}-linux-${{ matrix.arch }}.so"
+            "out/libpgdog_sp_write_router-v${{ needs.resolve.outputs.plugin_version }}-pgdog-${{ needs.resolve.outputs.pgdog_version }}-linux-${{ matrix.arch }}.so"
           ls -lh out/
 
       - name: Upload .so artifact
@@ -172,7 +184,9 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          PLUGIN_VERSION: ${{ needs.resolve.outputs.plugin_version }}
           RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
+          RELEASE_TITLE: ${{ needs.resolve.outputs.release_title }}
           PGDOG_VERSION: ${{ needs.resolve.outputs.pgdog_version }}
           PGDOG_REV: ${{ needs.resolve.outputs.pgdog_rev }}
           PGDOG_PLUGIN_VERSION: ${{ needs.resolve.outputs.pgdog_plugin_version }}
@@ -182,12 +196,13 @@ jobs:
           set -euo pipefail
 
           cat << EOF > release-notes.md
-          Prebuilt \`libpgdog_sp_write_router.so\` shared libraries (\`linux/amd64\` and \`linux/arm64\`) verified against **PgDog ${PGDOG_VERSION}**.
+          **pgdog-sp-write-router v${PLUGIN_VERSION}** prebuilt \`libpgdog_sp_write_router.so\` shared libraries (\`linux/amd64\` and \`linux/arm64\`) verified against **PgDog ${PGDOG_VERSION}**.
 
           ### Compatibility
 
           | Component | Version |
           | --- | --- |
+          | Plugin | \`v${PLUGIN_VERSION}\` |
           | PgDog | \`ghcr.io/pgdogdev/pgdog:${PGDOG_VERSION}\` (\`main@${PGDOG_REV}\`) |
           | \`pgdog-plugin\` | \`${PGDOG_PLUGIN_VERSION}\` |
           | \`pg_raw_parse\` | \`${PG_RAW_PARSE_REV}\` |
@@ -200,11 +215,11 @@ jobs:
 
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
             gh release edit "${RELEASE_TAG}" \
-              --title "pgdog-sp-write-router (${RELEASE_TAG})" \
+              --title "${RELEASE_TITLE}" \
               --notes-file release-notes.md
             gh release upload "${RELEASE_TAG}" release-assets/* --clobber
           else
             gh release create "${RELEASE_TAG}" release-assets/* \
-              --title "pgdog-sp-write-router (${RELEASE_TAG})" \
+              --title "${RELEASE_TITLE}" \
               --notes-file release-notes.md
           fi
